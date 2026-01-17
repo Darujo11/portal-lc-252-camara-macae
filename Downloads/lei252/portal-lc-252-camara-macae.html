@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal LC 252/2016 - Câmara Municipal de Macaé</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Plus Jakarta Sans', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        primary: {
+                            50: '#f0f7ff',
+                            100: '#e0effe',
+                            200: '#b9dffd',
+                            300: '#7cc5fc',
+                            400: '#36a7f8',
+                            500: '#0c8ce9',
+                            600: '#006fc7',
+                            700: '#0158a1',
+                            800: '#064b85',
+                            900: '#0b3f6e',
+                        },
+                        accent: {
+                            50: '#fdf4e7',
+                            100: '#fbe6c4',
+                            200: '#f7cd89',
+                            300: '#f3ac4d',
+                            400: '#ef8e1d',
+                            500: '#e07410',
+                            600: '#c4550b',
+                            700: '#a33b0c',
+                            800: '#852f10',
+                            900: '#6e2910',
+                        },
+                        dark: {
+                            800: '#1a1f2e',
+                            900: '#0f1219',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        * {
+            scrollbar-width: thin;
+            scrollbar-color: #0c8ce9 #e0effe;
+        }
+        *::-webkit-scrollbar {
+            width: 8px;
+        }
+        *::-webkit-scrollbar-track {
+            background: #e0effe;
+            border-radius: 4px;
+        }
+        *::-webkit-scrollbar-thumb {
+            background: #0c8ce9;
+            border-radius: 4px;
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #0c8ce9 0%, #006fc7 50%, #0158a1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+        .card-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px -12px rgba(12, 140, 233, 0.25);
+        }
+        .nav-item {
+            position: relative;
+        }
+        .nav-item::after {
+            content: '';
+            position: absolute;
+            bottom: -2px;
+            left: 0;
+            width: 0;
+            height: 2px;
+            background: linear-gradient(90deg, #ef8e1d, #e07410);
+            transition: width 0.3s ease;
+        }
+        .nav-item:hover::after,
+        .nav-item.active::after {
+            width: 100%;
+        }
+        .timeline-dot {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { box-shadow: 0 0 0 0 rgba(12, 140, 233, 0.4); }
+            50% { box-shadow: 0 0 0 8px rgba(12, 140, 233, 0); }
+        }
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .highlight {
+            background: linear-gradient(120deg, #fbe6c4 0%, #f7cd89 100%);
+            padding: 0 4px;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 font-sans">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // ==================== DATA ====================
+        const glossario = [
+            { termo: "Quadro de Pessoal", definicao: "Conjunto de cargos de carreira, cargos em comissão e funções gratificadas existentes na Câmara." },
+            { termo: "Cargo Público", definicao: "Conjunto de atribuições, deveres e responsabilidades do servidor, criado por lei, com denominação própria e vencimento pago pelos cofres públicos." },
+            { termo: "Servidor Público", definicao: "Toda pessoa física legalmente investida em cargo público, de provimento efetivo ou em comissão." },
+            { termo: "Classe", definicao: "Níveis hierárquicos dentro de um cargo que refletem as possibilidades de avanço funcional do servidor." },
+            { termo: "Carreira", definicao: "Trajetória de crescimento do servidor dentro do conjunto de classes de um cargo, com base em critérios definidos." },
+            { termo: "Grupo Ocupacional", definicao: "Conjunto de cargos com afinidades quanto à natureza do trabalho ou grau de escolaridade exigido." },
+            { termo: "Nível", definicao: "Símbolo atribuído ao conjunto de cargos equivalentes quanto ao grau de dificuldade e responsabilidade." },
+            { termo: "Faixa de Vencimentos", definicao: "Escala de padrões de vencimento atribuídos a determinado nível." },
+            { termo: "Padrão de Vencimento", definicao: "Letra que identifica o vencimento atribuído ao servidor dentro da faixa de vencimentos." },
+            { termo: "Interstício", definicao: "Tempo mínimo necessário para que o servidor se habilite à progressão ou promoção." },
+            { termo: "Progressão", definicao: "Movimentação do servidor de um padrão de vencimento para o subsequente, dentro da mesma classe." },
+            { termo: "Promoção", definicao: "Ascensão do servidor a uma classe superior, dentro do mesmo cargo e carreira." },
+            { termo: "Enquadramento", definicao: "Classificação ou reclassificação do servidor dentro de sua carreira, com base em critérios legais." },
+            { termo: "Cargo em Comissão", definicao: "Cargo de confiança de livre nomeação e exoneração." },
+            { termo: "Função Gratificada", definicao: "Preenchida por servidor público efetivo da Câmara nos casos previstos em lei." },
+            { termo: "Triênio", definicao: "Adicional de 5% a cada 3 anos de serviço, incidente sobre o vencimento básico, limitado a 55%." },
+            { termo: "Adicional de Mérito", definicao: "5% aos 15 anos e mais 5% aos 20 anos de exercício, totalizando até 10% do vencimento base." },
+        ];
+
+        const temas = [
+            {
+                id: 'estrutura',
+                titulo: 'Estrutura de Cargos',
+                icone: '🏛️',
+                cor: 'from-blue-500 to-blue-700',
+                resumo: 'Quadro Permanente, Suplementar e Grupos Ocupacionais',
+                conteudo: [
+                    {
+                        subtitulo: 'Quadro Permanente',
+                        texto: 'Formado por cargos de provimento efetivo, essenciais ao funcionamento regular da Câmara. Os cargos são providos exclusivamente por concurso público de provas ou de provas e títulos.',
+                        artigos: ['Art. 3º', 'Art. 6º']
+                    },
+                    {
+                        subtitulo: 'Grupos Ocupacionais',
+                        texto: 'Os cargos estão divididos em grupos conforme a escolaridade exigida:',
+                        lista: [
+                            'Fundamental I - Ensino fundamental incompleto',
+                            'Fundamental II - Ensino fundamental completo',
+                            'Médio I - Ensino médio completo',
+                            'Médio II - Ensino médio + formação técnica',
+                            'Superior - Ensino superior completo'
+                        ],
+                        artigos: ['Art. 4º']
+                    },
+                    {
+                        subtitulo: 'Quadro Suplementar',
+                        texto: 'Formado por cargos em extinção. Esses cargos serão extintos na sua vacância e está vedado novo provimento.',
+                        artigos: ['Art. 5º']
+                    }
+                ]
+            },
+            {
+                id: 'remuneracao',
+                titulo: 'Remuneração',
+                icone: '💰',
+                cor: 'from-green-500 to-green-700',
+                resumo: 'Vencimentos, Triênio e Adicional de Mérito',
+                conteudo: [
+                    {
+                        subtitulo: 'Sistema Remuneratório',
+                        texto: 'O sistema é dividido em vencimento (valor base mensal) e vantagens pecuniárias (adicionais e gratificações).',
+                        artigos: ['Art. 8º', 'Art. 9º']
+                    },
+                    {
+                        subtitulo: 'Triênio (Adicional por Tempo de Serviço)',
+                        texto: 'O servidor faz jus a 5% de adicional por cada 3 anos de serviço, incidentes sobre o vencimento básico, limitado a 55% (máximo de 11 triênios).',
+                        destaque: true,
+                        artigos: ['Art. 10-A - LC 294/2020']
+                    },
+                    {
+                        subtitulo: 'Adicional Especial de Mérito',
+                        texto: 'Aos 15 anos de exercício: +5% do vencimento base. Aos 20 anos: mais 5%, totalizando 10%. Requisitos: média mínima de 80% nas avaliações de desempenho.',
+                        destaque: true,
+                        artigos: ['Art. 18']
+                    },
+                    {
+                        subtitulo: 'Revisão Anual',
+                        texto: 'A revisão geral anual dos vencimentos ocorrerá: em abril/2026, março/2027, e a partir de 2028 sempre em fevereiro.',
+                        artigos: ['Art. 12 - LC 355/2025']
+                    }
+                ]
+            },
+            {
+                id: 'jornada',
+                titulo: 'Jornada de Trabalho',
+                icone: '⏰',
+                cor: 'from-purple-500 to-purple-700',
+                resumo: 'Carga horária, horas extras e banco de horas',
+                conteudo: [
+                    {
+                        subtitulo: 'Carga Horária',
+                        texto: 'A jornada de trabalho é definida de acordo com o Setor ou Diretoria, respeitada a carga horária semanal inerente ao cargo conforme os Anexos da Lei.',
+                        artigos: ['Art. 13', 'Art. 14']
+                    },
+                    {
+                        subtitulo: 'Horas Extraordinárias',
+                        texto: 'Preferencialmente compensadas por banco de horas. Se convertidas em pecúnia: 50% de acréscimo em dias úteis e 100% em sábados, domingos e feriados.',
+                        artigos: ['Art. 14 §1º a §3º - LC 355/2025']
+                    },
+                    {
+                        subtitulo: 'Serviço Extraordinário',
+                        texto: 'A Administração pode convocar servidores efetivos para serviço extraordinário, em caráter excepcional. Para servidores em regime de escala, priorizam-se aqueles que não estejam escalados para o dia anterior ou seguinte.',
+                        artigos: ['Art. 14-A - LC 355/2025']
+                    },
+                    {
+                        subtitulo: 'Acúmulo de Cargos',
+                        texto: 'Somente autorizado nos casos admitidos pela Constituição Federal e com compatibilidade de jornada comprovada.',
+                        artigos: ['Art. 16']
+                    }
+                ]
+            },
+            {
+                id: 'evolucao',
+                titulo: 'Evolução Funcional',
+                icone: '📈',
+                cor: 'from-orange-500 to-orange-700',
+                resumo: 'Progressão, Promoção e Avaliação de Desempenho',
+                conteudo: [
+                    {
+                        subtitulo: 'Progressão',
+                        texto: 'Movimentação horizontal do servidor de um padrão de vencimento para o subsequente, dentro da mesma classe. Requisitos: interstício mínimo de 2 anos e média de 80% nas avaliações.',
+                        destaque: true,
+                        artigos: ['Art. 32', 'Art. 33']
+                    },
+                    {
+                        subtitulo: 'Promoção',
+                        texto: 'Movimentação vertical para classe superior. Requisitos: estar no último padrão da classe atual, interstício de 2 anos e média de 80% nas avaliações.',
+                        destaque: true,
+                        artigos: ['Art. 34', 'Art. 35']
+                    },
+                    {
+                        subtitulo: 'Avaliação de Desempenho',
+                        texto: 'Realizada semestralmente pela Comissão de Desenvolvimento Funcional. Avalia eficiência e eficácia dos servidores com base em fatores como qualidade, produtividade, assiduidade e disciplina.',
+                        artigos: ['Art. 19 a Art. 31']
+                    },
+                    {
+                        subtitulo: 'Comissão de Desenvolvimento Funcional',
+                        texto: 'Composta por 7 membros: Diretor Geral (presidente), representantes da Procuradoria, RH, Contabilidade e 3 servidores eleitos. Mandato de 2 anos.',
+                        artigos: ['Art. 23', 'Art. 24 - LC 355/2025']
+                    }
+                ]
+            },
+            {
+                id: 'estagio',
+                titulo: 'Estágio Probatório',
+                icone: '📋',
+                cor: 'from-teal-500 to-teal-700',
+                resumo: 'Avaliação Especial e Estabilidade',
+                conteudo: [
+                    {
+                        subtitulo: 'Período',
+                        texto: 'Os primeiros 3 anos de exercício no cargo efetivo são considerados estágio probatório, durante o qual o servidor é avaliado para aquisição da estabilidade.',
+                        artigos: ['Art. 28']
+                    },
+                    {
+                        subtitulo: 'Avaliação Especial',
+                        texto: 'Durante o estágio, o servidor passa por Avaliação Especial de Desempenho. São avaliados: qualidade do trabalho, produtividade, iniciativa, presteza, assiduidade, pontualidade e disciplina.',
+                        artigos: ['Art. 29', 'Art. 30']
+                    },
+                    {
+                        subtitulo: 'Resultado',
+                        texto: 'O servidor que não atingir nota mínima de 70% em qualquer período avaliativo será exonerado. Aquele que atingir a média adquire estabilidade ao final dos 3 anos.',
+                        artigos: ['Art. 31']
+                    }
+                ]
+            },
+            {
+                id: 'cargos',
+                titulo: 'Cargos e Atribuições',
+                icone: '👥',
+                cor: 'from-indigo-500 to-indigo-700',
+                resumo: 'Descrição dos cargos por nível de escolaridade',
+                conteudo: [
+                    {
+                        subtitulo: 'Nível Fundamental I',
+                        lista: ['Copeiro', 'Garçom', 'Jardineiro', 'Recepcionista', 'Porteiro'],
+                        texto: 'Cargos que exigem ensino fundamental incompleto.'
+                    },
+                    {
+                        subtitulo: 'Nível Fundamental II',
+                        lista: ['Agente de Serviços Gerais', 'Motorista', 'Telefonista', 'Auxiliar Administrativo', 'Assistente de Arquivo', 'Agente de Manutenção (Elétrica/Alvenaria)', 'Agente de Vigilância'],
+                        texto: 'Cargos que exigem ensino fundamental completo.'
+                    },
+                    {
+                        subtitulo: 'Nível Médio',
+                        lista: ['Agente Legislativo', 'Assistente Administrativo', 'Operador de Multimídia', 'Técnico em Informática', 'Fotógrafo', 'Taquígrafo Legislativo', 'Técnico em Contabilidade', 'Técnico de Som'],
+                        texto: 'Cargos que exigem ensino médio completo, alguns com formação técnica adicional.'
+                    },
+                    {
+                        subtitulo: 'Nível Superior',
+                        lista: ['Arquivologista', 'Contador', 'Analista Legislativo', 'Procurador', 'Analista de Sistemas', 'Jornalista', 'Bibliotecário'],
+                        texto: 'Cargos que exigem formação superior completa e, em alguns casos, registro profissional.'
+                    }
+                ]
+            }
+        ];
+
+        const alteracoesLegais = [
+            { lei: 'LC 252/2016', data: '2016', descricao: 'Lei original - Plano de Cargos, Carreiras e Vencimentos', link: 'https://transparencia.cmmacae.rj.gov.br/arquivos/2557/LEI%20COMPLEMENTAR_252_2016_0000001.pdf' },
+            { lei: 'LC 284/2019', data: '2019', descricao: 'Alterações na composição da Comissão, adicional de mérito aos 15 anos' },
+            { lei: 'LC 294/2020', data: '2020', descricao: 'Criação do adicional por tempo de serviço (triênio)' },
+            { lei: 'LC 341/2024', data: '2024', descricao: 'Revogação da GAL (Gratificação de Atividade Legislativa)' },
+            { lei: 'LC 343/2024', data: '2024', descricao: 'Acréscimo de cargos no quadro de extinção' },
+            { lei: 'LC 355/2025', data: '2025', descricao: 'Grupos Médio I e II, avaliação semestral, novas datas de revisão' },
+        ];
+
+        // ==================== COMPONENTS ====================
+
+        // Header Component
+        const Header = ({ activeSection, setActiveSection }) => (
+            <header className="bg-white shadow-lg sticky top-0 z-50 border-b-4 border-primary-500">
+                <div className="max-w-7xl mx-auto px-4 py-4">
+                    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                        <div className="flex items-center gap-3">
+                            <div className="w-12 h-12 bg-gradient-to-br from-primary-500 to-primary-700 rounded-xl flex items-center justify-center shadow-lg">
+                                <span className="text-2xl">⚖️</span>
+                            </div>
+                            <div>
+                                <h1 className="text-xl md:text-2xl font-bold gradient-text">
+                                    Lei Complementar <a href="https://transparencia.cmmacae.rj.gov.br/arquivos/2557/LEI%20COMPLEMENTAR_252_2016_0000001.pdf" target="_blank" rel="noopener noreferrer" className="hover:opacity-80 transition-opacity">252/2016</a>
+                                </h1>
+                                <p className="text-sm text-gray-500">Plano de Cargos, Carreiras e Vencimentos - CMM</p>
+                            </div>
+                        </div>
+                        <nav className="flex flex-wrap gap-2 md:gap-4">
+                            {['inicio', 'temas', 'glossario', 'calculadora', 'alteracoes'].map(section => (
+                                <button
+                                    key={section}
+                                    onClick={() => setActiveSection(section)}
+                                    className={`nav-item px-3 py-2 text-sm font-medium transition-colors ${
+                                        activeSection === section 
+                                            ? 'text-primary-600 active' 
+                                            : 'text-gray-600 hover:text-primary-600'
+                                    }`}
+                                >
+                                    {section.charAt(0).toUpperCase() + section.slice(1)}
+                                </button>
+                            ))}
+                        </nav>
+                    </div>
+                </div>
+            </header>
+        );
+
+        // Hero Section
+        const HeroSection = ({ setActiveSection }) => (
+            <section className="bg-gradient-to-br from-primary-600 via-primary-700 to-primary-900 text-white py-16 md:py-24 relative overflow-hidden">
+                <div className="absolute inset-0 opacity-10">
+                    <div className="absolute top-10 left-10 w-64 h-64 bg-white rounded-full blur-3xl"></div>
+                    <div className="absolute bottom-10 right-10 w-96 h-96 bg-accent-400 rounded-full blur-3xl"></div>
+                </div>
+                <div className="max-w-7xl mx-auto px-4 relative">
+                    <div className="text-center">
+                        <span className="inline-block px-4 py-2 bg-white/20 rounded-full text-sm font-medium mb-6 backdrop-blur-sm">
+                            📚 Versão Consolidada e Atualizada até LC 355/2025
+                        </span>
+                        <h2 className="text-3xl md:text-5xl font-extrabold mb-6 leading-tight">
+                            Entenda seus direitos<br/>de forma simples
+                        </h2>
+                        <p className="text-lg md:text-xl text-primary-100 max-w-2xl mx-auto mb-10">
+                            Navegue pela lei de forma intuitiva, consulte o glossário de termos, 
+                            calcule seu triênio e entenda sua evolução funcional.
+                        </p>
+                        <div className="flex flex-wrap justify-center gap-4">
+                            <button 
+                                onClick={() => setActiveSection('temas')}
+                                className="px-8 py-4 bg-white text-primary-700 rounded-xl font-bold shadow-lg hover:shadow-xl transition-all hover:-translate-y-1"
+                            >
+                                🔍 Explorar Temas
+                            </button>
+                            <button 
+                                onClick={() => setActiveSection('calculadora')}
+                                className="px-8 py-4 bg-accent-500 text-white rounded-xl font-bold shadow-lg hover:shadow-xl transition-all hover:-translate-y-1"
+                            >
+                                🧮 Calculadora de Triênio
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        );
+
+        // Quick Stats
+        const QuickStats = () => (
+            <section className="py-8 bg-white border-b">
+                <div className="max-w-7xl mx-auto px-4">
+                    <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        {[
+                            { valor: '5%', label: 'Triênio', sublabel: 'a cada 3 anos' },
+                            { valor: '10%', label: 'Mérito máximo', sublabel: 'aos 20 anos' },
+                            { valor: '80%', label: 'Nota mínima', sublabel: 'nas avaliações' },
+                            { valor: '2 anos', label: 'Interstício', sublabel: 'para progressão' },
+                        ].map((stat, i) => (
+                            <div key={i} className="text-center p-4 rounded-xl bg-gray-50">
+                                <div className="text-2xl md:text-3xl font-extrabold gradient-text">{stat.valor}</div>
+                                <div className="text-sm font-semibold text-gray-700">{stat.label}</div>
+                                <div className="text-xs text-gray-500">{stat.sublabel}</div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </section>
+        );
+
+        // Temas Grid
+        const TemasGrid = ({ setSelectedTema }) => (
+            <section className="py-12 md:py-16 bg-gray-50">
+                <div className="max-w-7xl mx-auto px-4">
+                    <div className="text-center mb-12">
+                        <h3 className="text-2xl md:text-3xl font-bold text-gray-800 mb-4">Navegue por Temas</h3>
+                        <p className="text-gray-600">Clique em um tema para ver o conteúdo detalhado</p>
+                    </div>
+                    <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+                        {temas.map(tema => (
+                            <button
+                                key={tema.id}
+                                onClick={() => setSelectedTema(tema)}
+                                className="card-hover bg-white rounded-2xl p-6 text-left shadow-md border border-gray-100 group"
+                            >
+                                <div className={`w-14 h-14 rounded-xl bg-gradient-to-br ${tema.cor} flex items-center justify-center text-2xl mb-4 shadow-lg group-hover:scale-110 transition-transform`}>
+                                    {tema.icone}
+                                </div>
+                                <h4 className="text-xl font-bold text-gray-800 mb-2">{tema.titulo}</h4>
+                                <p className="text-gray-600 text-sm">{tema.resumo}</p>
+                                <div className="mt-4 flex items-center text-primary-600 font-medium text-sm">
+                                    Ver detalhes
+                                    <svg className="w-4 h-4 ml-2 group-hover:translate-x-2 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                                    </svg>
+                                </div>
+                            </button>
+                        ))}
+                    </div>
+                </div>
+            </section>
+        );
+
+        // Tema Detail Modal
+        const TemaDetail = ({ tema, onClose }) => (
+            <div className="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4 fade-in">
+                <div className="bg-white rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-hidden shadow-2xl">
+                    <div className={`bg-gradient-to-r ${tema.cor} p-6 text-white`}>
+                        <div className="flex justify-between items-start">
+                            <div className="flex items-center gap-4">
+                                <span className="text-4xl">{tema.icone}</span>
+                                <div>
+                                    <h3 className="text-2xl font-bold">{tema.titulo}</h3>
+                                    <p className="text-white/80">{tema.resumo}</p>
+                                </div>
+                            </div>
+                            <button 
+                                onClick={onClose}
+                                className="w-10 h-10 rounded-full bg-white/20 hover:bg-white/30 flex items-center justify-center transition-colors"
+                            >
+                                ✕
+                            </button>
+                        </div>
+                    </div>
+                    <div className="p-6 overflow-y-auto max-h-[60vh]">
+                        {tema.conteudo.map((item, i) => (
+                            <div key={i} className={`mb-6 pb-6 ${i < tema.conteudo.length - 1 ? 'border-b border-gray-100' : ''}`}>
+                                <h4 className="text-lg font-bold text-gray-800 mb-3 flex items-center gap-2">
+                                    {item.destaque && <span className="w-2 h-2 rounded-full bg-accent-500"></span>}
+                                    {item.subtitulo}
+                                </h4>
+                                <p className="text-gray-600 leading-relaxed mb-3">{item.texto}</p>
+                                {item.lista && (
+                                    <ul className="grid grid-cols-2 gap-2 mb-3">
+                                        {item.lista.map((li, j) => (
+                                            <li key={j} className="flex items-center gap-2 text-sm text-gray-600">
+                                                <span className="w-1.5 h-1.5 rounded-full bg-primary-400"></span>
+                                                {li}
+                                            </li>
+                                        ))}
+                                    </ul>
+                                )}
+                                {item.artigos && (
+                                    <div className="flex flex-wrap gap-2 mt-3">
+                                        {item.artigos.map((art, k) => (
+                                            <span key={k} className="px-3 py-1 bg-primary-50 text-primary-700 rounded-full text-xs font-medium">
+                                                {art}
+                                            </span>
+                                        ))}
+                                    </div>
+                                )}
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </div>
+        );
+
+        // Glossario Section
+        const GlossarioSection = () => {
+            const [search, setSearch] = useState('');
+            const [expanded, setExpanded] = useState(null);
+            
+            const filtered = glossario.filter(g => 
+                g.termo.toLowerCase().includes(search.toLowerCase()) ||
+                g.definicao.toLowerCase().includes(search.toLowerCase())
+            );
+
+            return (
+                <section className="py-12 md:py-16 bg-white">
+                    <div className="max-w-4xl mx-auto px-4">
+                        <div className="text-center mb-10">
+                            <h3 className="text-2xl md:text-3xl font-bold text-gray-800 mb-4">📖 Glossário de Termos</h3>
+                            <p className="text-gray-600 mb-6">Entenda o significado dos termos técnicos da lei</p>
+                            <div className="relative max-w-md mx-auto">
+                                <input
+                                    type="text"
+                                    placeholder="Buscar termo..."
+                                    value={search}
+                                    onChange={(e) => setSearch(e.target.value)}
+                                    className="w-full px-6 py-4 rounded-xl border-2 border-gray-200 focus:border-primary-500 focus:outline-none transition-colors pl-12"
+                                />
+                                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">🔍</span>
+                            </div>
+                        </div>
+                        <div className="space-y-3">
+                            {filtered.map((item, i) => (
+                                <div 
+                                    key={i}
+                                    className={`bg-gray-50 rounded-xl overflow-hidden transition-all ${expanded === i ? 'ring-2 ring-primary-500' : ''}`}
+                                >
+                                    <button
+                                        onClick={() => setExpanded(expanded === i ? null : i)}
+                                        className="w-full px-6 py-4 flex justify-between items-center text-left hover:bg-gray-100 transition-colors"
+                                    >
+                                        <span className="font-semibold text-gray-800">{item.termo}</span>
+                                        <span className={`transform transition-transform ${expanded === i ? 'rotate-180' : ''}`}>
+                                            ▼
+                                        </span>
+                                    </button>
+                                    {expanded === i && (
+                                        <div className="px-6 pb-4 text-gray-600 fade-in">
+                                            {item.definicao}
+                                        </div>
+                                    )}
+                                </div>
+                            ))}
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        // Calculadora Section
+        const CalculadoraSection = () => {
+            const [dataAdmissao, setDataAdmissao] = useState('');
+            const [resultado, setResultado] = useState(null);
+
+            const calcular = () => {
+                if (!dataAdmissao) return;
+                
+                const admissao = new Date(dataAdmissao);
+                const hoje = new Date();
+                const diffTime = Math.abs(hoje - admissao);
+                const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+                const anos = diffDays / 365;
+                const trienios = Math.floor(anos / 3);
+                const trieniosLimitados = Math.min(trienios, 11);
+                const percentual = trieniosLimitados * 5;
+                
+                const proximoTrienio = new Date(admissao);
+                proximoTrienio.setFullYear(admissao.getFullYear() + (trienios + 1) * 3);
+                
+                const temMerito15 = anos >= 15;
+                const temMerito20 = anos >= 20;
+                const percentualMerito = (temMerito15 ? 5 : 0) + (temMerito20 ? 5 : 0);
+
+                setResultado({
+                    anos: anos.toFixed(1),
+                    trienios: trieniosLimitados,
+                    percentual,
+                    proximoTrienio: proximoTrienio.toLocaleDateString('pt-BR'),
+                    diasParaProximo: Math.max(0, Math.ceil((proximoTrienio - hoje) / (1000 * 60 * 60 * 24))),
+                    temMerito15,
+                    temMerito20,
+                    percentualMerito,
+                    percentualTotal: percentual + percentualMerito
+                });
+            };
+
+            return (
+                <section className="py-12 md:py-16 bg-gradient-to-br from-gray-50 to-primary-50">
+                    <div className="max-w-2xl mx-auto px-4">
+                        <div className="text-center mb-10">
+                            <h3 className="text-2xl md:text-3xl font-bold text-gray-800 mb-4">🧮 Calculadora de Benefícios</h3>
+                            <p className="text-gray-600">Calcule seu triênio e adicional de mérito</p>
+                        </div>
+                        
+                        <div className="bg-white rounded-2xl shadow-xl p-8">
+                            <div className="mb-6">
+                                <label className="block text-sm font-semibold text-gray-700 mb-2">
+                                    Data de Admissão na Câmara
+                                </label>
+                                <input
+                                    type="date"
+                                    value={dataAdmissao}
+                                    onChange={(e) => setDataAdmissao(e.target.value)}
+                                    className="w-full px-4 py-3 rounded-xl border-2 border-gray-200 focus:border-primary-500 focus:outline-none transition-colors"
+                                />
+                            </div>
+                            
+                            <button
+                                onClick={calcular}
+                                className="w-full py-4 bg-gradient-to-r from-primary-500 to-primary-700 text-white rounded-xl font-bold shadow-lg hover:shadow-xl transition-all hover:-translate-y-0.5"
+                            >
+                                Calcular
+                            </button>
+
+                            {resultado && (
+                                <div className="mt-8 space-y-4 fade-in">
+                                    <div className="grid grid-cols-2 gap-4">
+                                        <div className="bg-primary-50 rounded-xl p-4 text-center">
+                                            <div className="text-3xl font-extrabold text-primary-600">{resultado.anos}</div>
+                                            <div className="text-sm text-primary-700">Anos de Serviço</div>
+                                        </div>
+                                        <div className="bg-green-50 rounded-xl p-4 text-center">
+                                            <div className="text-3xl font-extrabold text-green-600">{resultado.trienios}</div>
+                                            <div className="text-sm text-green-700">Triênios Completos</div>
+                                        </div>
+                                    </div>
+                                    
+                                    <div className="bg-gradient-to-r from-accent-50 to-orange-50 rounded-xl p-6">
+                                        <div className="text-center">
+                                            <div className="text-4xl font-extrabold text-accent-600 mb-2">
+                                                {resultado.percentualTotal}%
+                                            </div>
+                                            <div className="text-sm text-accent-700 font-medium">Adicional Total sobre Vencimento Base</div>
+                                        </div>
+                                        <div className="mt-4 space-y-2 text-sm">
+                                            <div className="flex justify-between text-gray-600">
+                                                <span>Triênio ({resultado.trienios}x 5%)</span>
+                                                <span className="font-semibold">{resultado.percentual}%</span>
+                                            </div>
+                                            <div className="flex justify-between text-gray-600">
+                                                <span>Mérito 15 anos</span>
+                                                <span className={`font-semibold ${resultado.temMerito15 ? 'text-green-600' : 'text-gray-400'}`}>
+                                                    {resultado.temMerito15 ? '+5%' : '—'}
+                                                </span>
+                                            </div>
+                                            <div className="flex justify-between text-gray-600">
+                                                <span>Mérito 20 anos</span>
+                                                <span className={`font-semibold ${resultado.temMerito20 ? 'text-green-600' : 'text-gray-400'}`}>
+                                                    {resultado.temMerito20 ? '+5%' : '—'}
+                                                </span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    {resultado.diasParaProximo > 0 && resultado.trienios < 11 && (
+                                        <div className="bg-blue-50 rounded-xl p-4 text-center">
+                                            <div className="text-sm text-blue-700">
+                                                Próximo triênio em <strong>{resultado.proximoTrienio}</strong>
+                                                <br/>
+                                                <span className="text-xs">({resultado.diasParaProximo} dias restantes)</span>
+                                            </div>
+                                        </div>
+                                    )}
+
+                                    {resultado.trienios >= 11 && (
+                                        <div className="bg-purple-50 rounded-xl p-4 text-center">
+                                            <div className="text-sm text-purple-700 font-medium">
+                                                🎉 Você atingiu o limite máximo de triênios (55%)!
+                                            </div>
+                                        </div>
+                                    )}
+                                </div>
+                            )}
+                        </div>
+                    </div>
+                </section>
+            );
+        };
+
+        // Alteracoes Timeline
+        const AlteracoesSection = () => (
+            <section className="py-12 md:py-16 bg-white">
+                <div className="max-w-4xl mx-auto px-4">
+                    <div className="text-center mb-10">
+                        <h3 className="text-2xl md:text-3xl font-bold text-gray-800 mb-4">📜 Histórico de Alterações</h3>
+                        <p className="text-gray-600">Evolução da lei ao longo do tempo</p>
+                    </div>
+                    <div className="relative">
+                        <div className="absolute left-4 md:left-1/2 top-0 bottom-0 w-0.5 bg-primary-200 transform md:-translate-x-1/2"></div>
+                        {alteracoesLegais.map((item, i) => (
+                            <div key={i} className={`relative flex items-center mb-8 ${i % 2 === 0 ? 'md:flex-row-reverse' : ''}`}>
+                                <div className="absolute left-4 md:left-1/2 w-4 h-4 bg-primary-500 rounded-full transform -translate-x-1/2 timeline-dot border-4 border-white"></div>
+                                <div className={`ml-12 md:ml-0 md:w-1/2 ${i % 2 === 0 ? 'md:pl-12' : 'md:pr-12 md:text-right'}`}>
+                                    <div className={`bg-white rounded-xl shadow-lg p-6 border-l-4 ${i === alteracoesLegais.length - 1 ? 'border-accent-500' : 'border-primary-500'}`}>
+                                        <div className="flex items-center gap-2 mb-2">
+                                            <span className={`px-3 py-1 rounded-full text-xs font-bold ${i === alteracoesLegais.length - 1 ? 'bg-accent-100 text-accent-700' : 'bg-primary-100 text-primary-700'}`}>
+                                                {item.data}
+                                            </span>
+                                            {i === alteracoesLegais.length - 1 && (
+                                                <span className="px-2 py-0.5 bg-green-100 text-green-700 rounded text-xs font-medium">
+                                                    Mais recente
+                                                </span>
+                                            )}
+                                        </div>
+                                        <h4 className="font-bold text-gray-800 mb-1">
+                                            {item.link ? (
+                                                <a href={item.link} target="_blank" rel="noopener noreferrer" className="hover:text-primary-600 transition-colors underline">
+                                                    {item.lei}
+                                                </a>
+                                            ) : item.lei}
+                                        </h4>
+                                        <p className="text-gray-600 text-sm">{item.descricao}</p>
+                                    </div>
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </section>
+        );
+
+        // Footer
+        const Footer = () => (
+            <footer className="bg-dark-900 text-white py-12">
+                <div className="max-w-7xl mx-auto px-4">
+                    <div className="grid md:grid-cols-3 gap-8 mb-8">
+                        <div>
+                            <div className="flex items-center gap-3 mb-4">
+                                <div className="w-10 h-10 bg-primary-500 rounded-lg flex items-center justify-center">
+                                    ⚖️
+                                </div>
+                                <span className="font-bold text-lg">
+                                    Portal <a href="https://transparencia.cmmacae.rj.gov.br/arquivos/2557/LEI%20COMPLEMENTAR_252_2016_0000001.pdf" target="_blank" rel="noopener noreferrer" className="hover:text-primary-400 transition-colors">LC 252/2016</a>
+                                </span>
+                            </div>
+                            <p className="text-gray-400 text-sm">
+                                Ferramenta de consulta para servidores da Câmara Municipal de Macaé.
+                            </p>
+                        </div>
+                        <div>
+                            <h4 className="font-semibold mb-4">Links Úteis</h4>
+                            <ul className="space-y-2 text-sm text-gray-400">
+                                <li>
+                                    📄 <a href="https://transparencia.cmmacae.rj.gov.br/arquivos/2557/LEI%20COMPLEMENTAR_252_2016_0000001.pdf" target="_blank" rel="noopener noreferrer" className="hover:text-primary-400 transition-colors">Lei Complementar 252/2016</a>
+                                </li>
+                                <li>📄 Estatuto dos Servidores (LC 011/98)</li>
+                                <li>🌐 Portal da Câmara de Macaé</li>
+                            </ul>
+                        </div>
+                        <div>
+                            <h4 className="font-semibold mb-4">Aviso Legal</h4>
+                            <p className="text-gray-400 text-sm">
+                                Este portal é uma ferramenta de consulta. Para questões específicas, 
+                                consulte o RH da Câmara ou a legislação oficial.
+                            </p>
+                        </div>
+                    </div>
+                    <div className="border-t border-gray-800 pt-8 text-center text-sm text-gray-500">
+                        <p>Desenvolvido para os servidores da Câmara Municipal de Macaé</p>
+                        <p className="mt-1">Versão consolidada até LC 355/2025</p>
+                    </div>
+                </div>
+            </footer>
+        );
+
+        // Main App
+        const App = () => {
+            const [activeSection, setActiveSection] = useState('inicio');
+            const [selectedTema, setSelectedTema] = useState(null);
+
+            const renderSection = () => {
+                switch(activeSection) {
+                    case 'inicio':
+                        return (
+                            <>
+                                <HeroSection setActiveSection={setActiveSection} />
+                                <QuickStats />
+                                <TemasGrid setSelectedTema={(tema) => {
+                                    setSelectedTema(tema);
+                                    setActiveSection('temas');
+                                }} />
+                            </>
+                        );
+                    case 'temas':
+                        return <TemasGrid setSelectedTema={setSelectedTema} />;
+                    case 'glossario':
+                        return <GlossarioSection />;
+                    case 'calculadora':
+                        return <CalculadoraSection />;
+                    case 'alteracoes':
+                        return <AlteracoesSection />;
+                    default:
+                        return null;
+                }
+            };
+
+            return (
+                <div className="min-h-screen flex flex-col">
+                    <Header activeSection={activeSection} setActiveSection={setActiveSection} />
+                    <main className="flex-grow">
+                        {renderSection()}
+                    </main>
+                    <Footer />
+                    {selectedTema && (
+                        <TemaDetail tema={selectedTema} onClose={() => setSelectedTema(null)} />
+                    )}
+                </div>
+            );
+        };
+
+        ReactDOM.render(<App />, document.getElementById('root'));
+    </script>
+</body>
+</html>
